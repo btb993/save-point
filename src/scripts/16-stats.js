@@ -20,12 +20,12 @@
     const badge = g => g.status === "finished" && (g.finished || "").startsWith(Y) ? `<span class="yb yb-fin">Finished${g.finished.length >= 7 ? " " + MONTHS[+g.finished.slice(5, 7) - 1] : ""}</span>` : g.status === "playing" ? `<span class="yb yb-play">Playing now</span>` : g.status === "dropped" ? `<span class="yb yb-drop">Set aside</span>` : `<span class="yb">Played</span>`;
     return `<section class="yzone z-year" id="y-year" aria-labelledby="yh-year"><div class="yzh"><i aria-hidden="true">✦</i><div><h2 id="yh-year">Your ${Y}</h2><p>Every game you played this year, and your wrap-up.</p></div></div>
       <div class="yyears" role="group" aria-label="Year">${[...yrs].sort((a, b) => b - a).map(y => `<button type="button" class="chip" data-yr="${y}" aria-pressed="${y === yrSel}">${y}</button>`).join("")}</div>
-      <button class="reviewcta" type="button" data-review="${Y}"><span class="px">Wrap-up</span><b>Your ${Y} in games</b><span>Your year in review, story by story</span><i>▶</i></button>
+      <button class="reviewcta" type="button" data-review="${Y}"><span class="px">Wrapped</span><b>Your ${Y} in games</b><span>Your year in review, story by story, with cards to share</span><i>▶</i></button>
       <div class="ystats"><div><b>${list.length}</b><span>games played</span></div><div><b>${fin.length}</b><span>finished</span></div><div><b>${sessH ? Math.round(sessH).toLocaleString() + " h" : "–"}</b><span>${sessH ? "logged in sessions" : "no sessions logged"}</span></div><div><b>${days || "–"}</b><span>days you played</span></div><div><b>${added}</b><span>added to your library</span></div></div>
       ${list.length ? `<div class="ygrid">${list.map(g => `<button type="button" class="ygame" data-open="${esc(g.id)}" title="${esc(g.title)}">${boxHTML(g)}<span class="yt">${esc(g.title)}</span>${badge(g)}</button>`).join("")}</div><p class="note">Counts games you finished or started in ${Y}, or logged a session or save-file play day for.</p>`
         : `<p class="note">Nothing logged for ${Y} yet. Finish a game, start one, or log a session and it shows up here.</p>`}</section>`;
   }
-  let yrSel = new Date().getFullYear();
+  let yrSel = new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(); // in January, last year is still the one to look back on
   // the You zones show one panel at a time, picked from a row of tabs, instead of a long grid
   const zoneSel = {};
   function tabifyZones(){

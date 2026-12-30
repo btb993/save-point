@@ -1,6 +1,6 @@
   // ================= wiring =================
   function render(){
-    renderPlayer(); renderDeck(); renderRack(); renderLibrary();
+    renderPlayer(); renderWrapPromo(); renderDeck(); renderRack(); renderLibrary();
     if (tab === "stats") renderStats();
     if (tab === "discover") { renderNext(); renderDiscover(!discQuiet); discQuiet = false; } // a new game changes the seeds, so recommendations refresh
     if (tab === "wishlist") renderWishlist();
@@ -63,7 +63,7 @@
     const add = e.target.closest("[data-add]"); if (add) return openEditor({ ...lastResults[+add.dataset.add], lookedUp: true, artChecked: true }, true);
     const op = e.target.closest("[data-open]"); if (op) openById(op.dataset.open);
   });
-  for (const sel of ["#deck", "#bdock", ".rack", "#list", "#view-stats", "#view-next", "#view-wishlist", "#view-trophies"]) $(sel).addEventListener("click", e => {
+  for (const sel of ["#deck", "#bdock", ".rack", "#list", "#view-stats", "#view-next", "#view-wishlist", "#view-trophies", "#wrap-promo"]) $(sel).addEventListener("click", e => {
     if (e.target.closest("[data-mypc]")) return openMyPC();
     const ra = e.target.closest("[data-runall]"); if (ra) { ra.disabled = true; checkMany(games.filter(g => g.status === "wishlist" && !g.reqs), ra); return; }
     if (e.target.closest("[data-buddypick]")) return buddy.openPicker();
