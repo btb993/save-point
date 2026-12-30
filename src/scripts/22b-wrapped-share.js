@@ -142,7 +142,7 @@
     const html = () => `<div class="modal wide wrapshare" role="dialog" aria-modal="true" aria-labelledby="ws-t"><div class="reshead"><div><span class="px">Wrapped ${d.y}</span><h2 id="ws-t">Share your year</h2></div><button class="btn small" type="button" data-mclose>Done</button></div>
       <div class="wsopts"><div class="seg" role="group" aria-label="Size"><button type="button" data-wsfmt="story" aria-pressed="${fmt === "story"}">Story <small>9:16</small></button><button type="button" data-wsfmt="post" aria-pressed="${fmt === "post"}">Post <small>4:5</small></button></div>
         ${fr?.me?.handle ? `<label class="check"><input type="checkbox" id="ws-handle" ${showHandle ? "checked" : ""}> Show @${esc(fr.me.handle)}</label>` : ""}</div>
-      <div class="wsprev ${fmt}" id="ws-prev">${busy || !urls.length ? `<p class="note">Drawing your cards…</p>` : urls.map((u, k) => `<figure><img src="${u}" alt="Wrapped card ${k + 1}"><button class="btn small" type="button" data-wssave="${k}">Save</button></figure>`).join("")}</div>
+      <div class="wsprev ws-${fmt}" id="ws-prev">${busy || !urls.length ? `<p class="note">Drawing your cards…</p>` : urls.map((u, k) => `<figure><img src="${u}" alt="Wrapped card ${k + 1}"><button class="btn small" type="button" data-wssave="${k}">Save</button></figure>`).join("")}</div>
       <div class="mfoot"><span class="note">Three cards: your year, your top games, your style. Tap a card's Save, or get them all.</span><div class="r">${navigator.canShare ? `<button class="btn small" type="button" data-wsall="share">Share all</button>` : ""}<button class="btn small primary" type="button" data-wsall="save">Save all</button></div></div></div>`;
     const redraw = () => { const sc = $("#scrim"); if (sc) sc.innerHTML = html(); };
     const make = async () => {
@@ -152,10 +152,13 @@
       busy = false; redraw();
     };
     const file = k => new File([blobs[k]], `save-point-wrapped-${d.y}-${k + 1}-${names[k]}.png`, { type: "image/png" });
+    // phones (iPhone home-screen apps especially) ignore download links, so hand the picture to the share sheet there: "Save image" lives in it
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const saveOne = async k => { const files = [file(k)]; if (touch) try { if (navigator.canShare?.({ files })) { await navigator.share({ files }); return; } } catch (err) { if (err?.name === "AbortError") return; } save(k); };
     const save = k => { const a = document.createElement("a"); a.href = urls[k]; a.download = file(k).name; document.body.append(a); a.click(); a.remove(); };
     openModal(html(), async e => {
       const f = e.target.closest("[data-wsfmt]"); if (f && !busy) { fmt = f.dataset.wsfmt; settings.wrapFmt = fmt; applySettings(); make(); return; }
-      const s = e.target.closest("[data-wssave]"); if (s && blobs.length) { save(+s.dataset.wssave); return; }
+      const s = e.target.closest("[data-wssave]"); if (s && blobs.length) { saveOne(+s.dataset.wssave); return; }
       const a = e.target.closest("[data-wsall]"); if (a && blobs.length) {
         if (a.dataset.wsall === "share") { const files = blobs.map((_, k) => file(k)); try { if (navigator.canShare?.({ files })) { await navigator.share({ files, title: `My ${d.y} in games` }); return; } } catch (err) { if (err?.name === "AbortError") return; } }
         blobs.forEach((_, k) => setTimeout(() => save(k), k * 400)); toast("Saving 3 pictures"); }

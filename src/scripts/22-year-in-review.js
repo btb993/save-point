@@ -75,7 +75,7 @@
       if (e.target.closest("[data-rclose]")) return close();
       if (e.target.closest("[data-restlook]")) return look();
       if (e.target.closest("[data-restsetup]")) { close(); openEstSetup(); return; }
-      if (e.target.closest("[data-rshare]")) return openWrapShare(D);
+      if (e.target.closest("[data-rshare]")) { const data = D; close(); return openWrapShare(data); } // the story sits above every modal, so step out of it first
       if (e.target.closest(".prev")) return go(-1); if (e.target.closest(".next")) return go(1);
     });
     document.addEventListener("keydown", key, true);

@@ -41,6 +41,9 @@ What's in this folder
     "Fill missing details" in the Library to add genres, studios, covers
     and Metacritic scores.
 
+WHAT'S INSIDE (v3.71)
+  - Wrapped share sheet fix for phones, swipeable card previews.
+
 WHAT'S INSIDE (v3.70)
   - Save Point Wrapped: shareable story/post picture cards, top 10 slide, replays, home banner.
 
