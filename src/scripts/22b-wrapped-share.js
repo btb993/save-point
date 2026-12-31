@@ -1,5 +1,5 @@
   // ================= Wrapped: share cards =================
-  // Three picture cards of your year, drawn on a canvas, sized for socials: Story (1080×1920, Instagram/TikTok stories)
+  // Four picture cards of your year, drawn on a canvas, sized for socials: Story (1080×1920, Instagram/TikTok stories)
   // or Post (1080×1350, feed). Covers are drawn in when their server allows it; otherwise a generated tile stands in.
   // Everything on a card comes from your own library: counts, hours (~ marks typical playtimes), ratings and dates.
   const wrapYear = () => { const n = new Date(); return n.getMonth() === 0 ? n.getFullYear() - 1 : n.getFullYear(); }; // in January, last year is the one to wrap
@@ -110,6 +110,33 @@
     wrapFoot(x, W, H, T, handle, "");
     return cv;
   }
+  // card 4: a wall of every game you played this year, in the order you played them
+  async function wrapCard4(d, fmt, handle){
+    const W = 1080, H = fmt === "story" ? 1920 : 1350, [cv, x] = wrapCtx(W, H), T = wrapTheme(), tall = fmt === "story", y = String(d.y);
+    wrapBg(x, W, H, T, 0); wrapHead(x, W, T, d.y);
+    const all = [...d.touched].sort((a, b) => inYear(a, y).localeCompare(inYear(b, y)));
+    const finIds = new Set(d.fin.map(g => g.id)), nFin = all.filter(g => finIds.has(g.id)).length;
+    x.fillStyle = "#fff"; x.font = `900 ${tall ? 96 : 80}px ${T.font}`; x.fillText("Every game I played", 80, tall ? 270 : 230);
+    x.fillStyle = "rgba(255,255,255,.7)"; x.font = `700 ${tall ? 38 : 32}px ${T.font}`;
+    x.fillText(`${all.length} game${all.length === 1 ? "" : "s"} in ${d.y}${nFin ? ` · ${nFin} finished` : ""}`, 82, tall ? 340 : 290);
+    // pick the fewest columns that still fit every cover; past ~120 the last tile says how many more
+    const aX = 80, aW = W - 160, top0 = tall ? 400 : 330, aH = H - 170 - top0, ratio = 1.4;
+    let cols = 2, cw, ch, gap, rows, show = all;
+    for (; cols <= 14; cols++) { gap = Math.max(8, Math.round(64 / cols) + 6); cw = (aW - gap * (cols - 1)) / cols; ch = cw * ratio; rows = Math.ceil(all.length / cols); if (rows * ch + (rows - 1) * gap <= aH) break; }
+    if (cols > 14) { cols = 14; rows = Math.floor((aH + gap) / (ch + gap)); show = all.slice(0, cols * rows - 1); }
+    const gridH = rows * ch + (rows - 1) * gap, oy = top0 + Math.max(0, (aH - gridH) / 2) * .35;
+    const imgs = await Promise.all(show.map(wrapCover));
+    show.forEach((g, k) => { const c = k % cols, r = Math.floor(k / cols), X = aX + c * (cw + gap), Y = oy + r * (ch + gap);
+      drawBox(x, imgs[k], g, X, Y, cw, ch, T);
+      if (finIds.has(g.id) && cw >= 56) { const rad = Math.max(12, Math.min(26, cw / 7)), cx = X + cw - rad * .55, cy = Y + rad * .55;
+        x.beginPath(); x.arc(cx, cy, rad, 0, Math.PI * 2); x.fillStyle = T.aa(1); x.fill(); x.lineWidth = Math.max(2, rad / 7); x.strokeStyle = "rgba(255,255,255,.95)"; x.stroke();
+        x.fillStyle = "#0A0B1A"; x.font = `900 ${Math.round(rad * 1.2)}px ${T.body}`; x.textAlign = "center"; x.fillText("✓", cx, cy + rad * .42); x.textAlign = "left"; }
+    });
+    if (show.length < all.length) { const k = show.length, X = aX + (k % cols) * (cw + gap), Y = oy + Math.floor(k / cols) * (ch + gap);
+      rr(x, X, Y, cw, ch, 12); x.fillStyle = "rgba(255,255,255,.12)"; x.fill(); x.fillStyle = "#fff"; x.font = `900 ${Math.round(cw / 3.2)}px ${T.font}`; x.textAlign = "center"; x.fillText(`+${all.length - k}`, X + cw / 2, Y + ch / 2 + cw / 9); x.textAlign = "left"; }
+    wrapFoot(x, W, H, T, handle, nFin ? "✓ finished this year" : "");
+    return cv;
+  }
   // card 3: what kind of player you were
   async function wrapCard3(d, fmt, handle){
     const W = 1080, H = fmt === "story" ? 1920 : 1350, [cv, x] = wrapCtx(W, H), T = wrapTheme(), tall = fmt === "story";
@@ -138,17 +165,17 @@
   async function openWrapShare(d){
     if (document.fonts?.ready) try { await document.fonts.ready; } catch {}
     let fmt = settings.wrapFmt === "post" ? "post" : "story", showHandle = settings.wrapHandle !== false && !!fr?.me?.handle, blobs = [], urls = [], busy = false;
-    const names = ["year", "top-games", "style"];
+    const names = ["year", "top-games", "all-games", "style"];
     const html = () => `<div class="modal wide wrapshare" role="dialog" aria-modal="true" aria-labelledby="ws-t"><div class="reshead"><div><span class="px">Wrapped ${d.y}</span><h2 id="ws-t">Share your year</h2></div><button class="btn small" type="button" data-mclose>Done</button></div>
       <div class="wsopts"><div class="seg" role="group" aria-label="Size"><button type="button" data-wsfmt="story" aria-pressed="${fmt === "story"}">Story <small>9:16</small></button><button type="button" data-wsfmt="post" aria-pressed="${fmt === "post"}">Post <small>4:5</small></button></div>
         ${fr?.me?.handle ? `<label class="check"><input type="checkbox" id="ws-handle" ${showHandle ? "checked" : ""}> Show @${esc(fr.me.handle)}</label>` : ""}</div>
       <div class="wsprev ws-${fmt}" id="ws-prev">${busy || !urls.length ? `<p class="note">Drawing your cards…</p>` : urls.map((u, k) => `<figure><img src="${u}" alt="Wrapped card ${k + 1}"><button class="btn small" type="button" data-wssave="${k}">Save</button></figure>`).join("")}</div>
-      <div class="mfoot"><span class="note">Three cards: your year, your top games, your style. Tap a card's Save, or get them all.</span><div class="r">${navigator.canShare ? `<button class="btn small" type="button" data-wsall="share">Share all</button>` : ""}<button class="btn small primary" type="button" data-wsall="save">Save all</button></div></div></div>`;
+      <div class="mfoot"><span class="note">Four cards: your year, your top games, every game you played, your style. Tap a card's Save, or get them all.</span><div class="r">${navigator.canShare ? `<button class="btn small" type="button" data-wsall="share">Share all</button>` : ""}<button class="btn small primary" type="button" data-wsall="save">Save all</button></div></div></div>`;
     const redraw = () => { const sc = $("#scrim"); if (sc) sc.innerHTML = html(); };
     const make = async () => {
       busy = true; urls.forEach(u => URL.revokeObjectURL(u)); urls = []; blobs = []; redraw();
       const h = showHandle ? fr.me.handle : "";
-      for (const f of [wrapCard1, wrapCard2, wrapCard3]) { const cv = await f(d, fmt, h); const b = await new Promise(r => cv.toBlob(r, "image/png")); blobs.push(b); urls.push(URL.createObjectURL(b)); }
+      for (const f of [wrapCard1, wrapCard2, wrapCard4, wrapCard3]) { const cv = await f(d, fmt, h); const b = await new Promise(r => cv.toBlob(r, "image/png")); blobs.push(b); urls.push(URL.createObjectURL(b)); }
       busy = false; redraw();
     };
     const file = k => new File([blobs[k]], `save-point-wrapped-${d.y}-${k + 1}-${names[k]}.png`, { type: "image/png" });
@@ -161,7 +188,7 @@
       const s = e.target.closest("[data-wssave]"); if (s && blobs.length) { saveOne(+s.dataset.wssave); return; }
       const a = e.target.closest("[data-wsall]"); if (a && blobs.length) {
         if (a.dataset.wsall === "share") { const files = blobs.map((_, k) => file(k)); try { if (navigator.canShare?.({ files })) { await navigator.share({ files, title: `My ${d.y} in games` }); return; } } catch (err) { if (err?.name === "AbortError") return; } }
-        blobs.forEach((_, k) => setTimeout(() => save(k), k * 400)); toast("Saving 3 pictures"); }
+        blobs.forEach((_, k) => setTimeout(() => save(k), k * 400)); toast(`Saving ${blobs.length} pictures`); }
     }, e => { if (e.target.id === "ws-handle") { showHandle = e.target.checked; settings.wrapHandle = showHandle; applySettings(); make(); } });
     modalClose = () => { urls.forEach(u => URL.revokeObjectURL(u)); };
     make();
