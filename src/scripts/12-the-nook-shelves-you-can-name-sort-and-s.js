@@ -15,7 +15,7 @@
     const n = lsGet(LS_NOOK, null) || {};
     const shelves = (Array.isArray(n.shelves) ? n.shelves : []).filter(x => x && x.id && (x.kind === "custom" || STATUS_SHELF[x.id]));
     Object.keys(STATUS_SHELF).forEach((k, i) => { if (!shelves.some(x => x.id === k)) shelves.splice(k === "wishlist" || k === "dropped" ? shelves.length : Math.min(i, shelves.length), 0, baseShelf(k)); });
-    return { v: 1, updatedAt: +n.updatedAt || 0, scene: SCENES.some(x => x[0] === n.scene) ? n.scene : "cozy", ...(Array.isArray(n.top) ? { top: n.top } : {}), view: NOOK_VIEWS_OK.includes(n.view) ? n.view : "shelves", ...(n.pc && typeof n.pc === "object" ? { pc: n.pc } : {}), ...(n.setup && typeof n.setup === "object" ? { setup: n.setup } : {}), logoColor: !!n.logoColor, dropAuto: !!n.dropAuto, playedAuto: !!n.playedAuto, ...(Array.isArray(n.best) ? { best: n.best.filter(x => typeof x === "string").slice(0, 10) } : {}), ...(Array.isArray(n.together) ? { together: n.together.filter(x => x && typeof x.t === "string").slice(0, 120) } : {}), spines: ["art", "dark", "light", "color"].includes(n.spines) ? n.spines : "art", finish: n.finish || "natural", sortAll: n.sortAll || "each", ...(n.sign && typeof n.sign === "object" ? { sign: n.sign } : {}), ...(n.place && typeof n.place === "object" ? { place: n.place } : {}), ...(Array.isArray(n.wall) ? { wall: n.wall } : {}),
+    return { v: 1, updatedAt: +n.updatedAt || 0, scene: SCENES.some(x => x[0] === n.scene) ? n.scene : "cozy", ...(Array.isArray(n.top) ? { top: n.top } : {}), view: NOOK_VIEWS_OK.includes(n.view) ? n.view : "shelves", ...(n.pc && typeof n.pc === "object" ? { pc: n.pc } : {}), ...(n.face === false ? { face: false } : {}), ...(n.setup && typeof n.setup === "object" ? { setup: n.setup } : {}), logoColor: !!n.logoColor, dropAuto: !!n.dropAuto, playedAuto: !!n.playedAuto, ...(Array.isArray(n.best) ? { best: n.best.filter(x => typeof x === "string").slice(0, 10) } : {}), ...(Array.isArray(n.together) ? { together: n.together.filter(x => x && typeof x.t === "string").slice(0, 120) } : {}), spines: ["art", "dark", "light", "color"].includes(n.spines) ? n.spines : "art", finish: n.finish || "natural", sortAll: n.sortAll || "each", ...(n.sign && typeof n.sign === "object" ? { sign: n.sign } : {}), ...(n.place && typeof n.place === "object" ? { place: n.place } : {}), ...(Array.isArray(n.wall) ? { wall: n.wall } : {}),
       shelves: shelves.map(x => x.kind === "custom" ? { sort: "manual", order: [], ids: [], rule: null, mat: "auto", plate: "auto", color: "", hidden: false, ...x } : baseShelf(x.id, x)) };
   }
   let nook = loadNook();
@@ -75,11 +75,12 @@
 
   // ---------- spines ----------
   function splitTitle(t){ const m = String(t || "").match(/^(.{3,}?)(?::|\s[-–—]\s)\s*(.+)$/); return m ? [m[1].trim(), m[2].trim()] : [String(t || ""), ""]; }
-  function spine(g){
+  function spine(g, face){
     const p = mainPlat(g), logos = logoChain(g), covers = coverChain(g);
     const [main, sub] = splitTitle(g.title), L = main.length, fs = L <= 9 ? "fs-xl" : L <= 15 ? "fs-l" : L <= 22 ? "fs-m" : "fs-s";
     if (!logos.length) logoHunt.want(g.id);
-    return `<button class="spine${g.logoPick && g.logoPick !== "none" ? " chosen" : ""}" type="button" data-open="${esc(g.id)}" title="${esc(g.title)}${p ? " · " + esc(p) : ""}${g.rating ? " · " + starText(g.rating) : ""}" aria-label="${esc(g.title)}" style="--c:${caseColor(g)};--pc:${pcVar(p)}"><i class="band">${esc(shortPlat(p) || "GAME")}</i>${covers.length ? `<i class="sbg">${chainImg(covers)}</i>` : ""}${logos.length ? `<i class="slogo">${chainImg(logos, `data-gid="${esc(g.id)}" onload="spLogoOk(this, '.spine')"`, "spLogoErr")}</i>` : ""}<span class="stt ${fs}"><b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${g.status === "playing" ? `<i class="pip"></i>` : g.status === "finished" && g.rating ? `<i class="cr">${"★".repeat(Math.floor(g.rating))}${g.rating % 1 ? "½" : ""}</i>` : ""}</button>`;
+    const out = face === true && covers.length ? " face" : ""; // the first game on a shelf can stand cover-out
+    return `<button class="spine${out}${g.logoPick && g.logoPick !== "none" ? " chosen" : ""}" type="button" data-open="${esc(g.id)}" title="${esc(g.title)}${p ? " · " + esc(p) : ""}${g.rating ? " · " + starText(g.rating) : ""}" aria-label="${esc(g.title)}" style="--c:${caseColor(g)};--pc:${pcVar(p)}"><i class="band">${esc(shortPlat(p) || "GAME")}</i>${covers.length ? `<i class="sbg">${chainImg(covers)}</i>` : ""}${logos.length ? `<i class="slogo">${chainImg(logos, `data-gid="${esc(g.id)}" onload="spLogoOk(this, '.spine')"`, "spLogoErr")}</i>` : ""}<span class="stt ${fs}"><b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${g.status === "playing" ? `<i class="pip"></i>` : g.status === "finished" && g.rating ? `<i class="cr">${"★".repeat(Math.floor(g.rating))}${g.rating % 1 ? "½" : ""}</i>` : ""}</button>`;
   }
   // when every logo source fails, the title shows instead and we look for a logo on Wikipedia in the background
   window.spLogoErr = img => {
@@ -362,7 +363,7 @@
       return lead + html.replace(/(<button class="spine[^"]*" type="button" data-open="([^"]+)"[\s\S]*?<\/button>)/g, (m, all, gid) => all + inl.filter(id => at[id] === gid).map(tk).join("")) + tail; };
     return `<div class="row shelf ${sh.kind === "status" ? sh.status : sh.kind}${mat ? " m-" + mat : ""} p-${plate}" data-shelf="${esc(sh.id)}" data-kind="${sh.kind}" style="--sc:${col};--rl:${hexRgb(col)}">
       <div class="rowlabel"><span class="px">${esc(kicker)}</span><b>${esc(sh.name)}</b><span class="n">${n}</span><span class="rowact">${spin}${opt}</span></div>
-      <div class="slot"><div class="spines" role="list" aria-label="${esc(sh.name)}, ${n} game${n === 1 ? "" : "s"}">${n ? withTrinkets(sortKey(sh) === "type" ? typeGroups(list) : list.slice(0, 150).map(spine).join(""))
+      <div class="slot"><div class="spines" role="list" aria-label="${esc(sh.name)}, ${n} game${n === 1 ? "" : "s"}">${n ? withTrinkets(sortKey(sh) === "type" ? typeGroups(list) : list.slice(0, 150).map((g, k) => spine(g, k === 0 && nook.face !== false && sh.status !== "dropped")).join(""))
         : Array.from({ length: 5 }, (_, j) => `<div class="spine ghost" style="--c:var(--c${(j + i) % 8 + 1})"></div>`).join("") + `<div class="emptyrow">${arranging ? "Drop a game here" : empty}</div>`}</div>${freeHTML}${deco.length ? `<div class="sdeco">${deco.map(id => `<span class="sdi" data-bk="s:${esc(sh.id)}|${esc(id)}" title="${esc(TRINKET.get(id)[1])}: tap to remove">${trinket(id)}</span>`).join("")}</div>` : ""}</div>
       <div class="plank"><span class="plate"><b>${esc(sh.name)}</b><i>${n}</i></span><span class="rowact">${spin}${opt}</span></div>
     </div>`;
@@ -384,6 +385,7 @@
     $("#nook-hint").hidden = !arranging;
     renderBand();
     { const ds = nook.shelves.find(x => x.kind === "status" && x.status === "dropped"), ab = $("#nook-abrow"); if (ab) { ab.hidden = !ds; if (ds) $("#nook-ab").innerHTML = [["on", "Show"], ["off", "Hide"]].map(([k, n]) => `<button type="button" data-nookab="${k}" aria-pressed="${(k === "on") === !ds.hidden}">${n}</button>`).join(""); } }
+    $("#nook-face").innerHTML = [["on", "Show"], ["off", "Hide"]].map(([k, n]) => `<button type="button" data-nookface="${k}" aria-pressed="${(k === "on") === (nook.face !== false)}">${n}</button>`).join("");
     $("#nook-scene").innerHTML = SCENES.map(([k, n]) => `<button type="button" data-setscene="${k}" aria-pressed="${nook.scene === k}">${n}</button>`).join("");
     // remember where each spine sat, so a game that changes status can fly to its new shelf
     const canFly = !reduceMotion && settings.motion !== "off" && tab === "library" && rackVisible && lastShelfOf.size && !arranging;
@@ -517,6 +519,7 @@
     if (t.closest("[data-nookmenu]")) { const m = $("#nook-menu"); m.hidden = !m.hidden; t.closest("[data-nookmenu]").setAttribute("aria-expanded", String(!m.hidden)); return; }
     if (t.closest(".nmlist button")) closeMenu();
     const abt = t.closest("button[data-nookab]"); if (abt) { const ds = nook.shelves.find(x => x.kind === "status" && x.status === "dropped"); if (ds) { ds.hidden = abt.dataset.nookab === "off"; nook.dropAuto = true; saveNook(); try { renderRoom(); } catch {} toast(ds.hidden ? "Abandoned shelf hidden. Show it again from Customize." : "Abandoned shelf is back"); } return; }
+    const fc = t.closest("button[data-nookface]"); if (fc) { nook.face = fc.dataset.nookface === "on"; saveNook(); return; }
     const sc = t.closest("button[data-setscene]"); if (sc) { nook.scene = sc.dataset.setscene; saveNook(); return; }
     const sp = t.closest("button[data-spines]"); if (sp) { nook.spines = sp.dataset.spines; saveNook(); return; }
     const fi = t.closest("button[data-finish]"); if (fi) { nook.finish = fi.dataset.finish; saveNook(); return; }

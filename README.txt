@@ -41,6 +41,9 @@ What's in this folder
     "Fill missing details" in the Library to add genres, studios, covers
     and Metacritic scores.
 
+WHAT'S INSIDE (v3.73)
+  - Redesigned game window, cover-out shelf display, shelf lighting, room touches.
+
 WHAT'S INSIDE (v3.72)
   - Wrapped card with every game you played this year.
 

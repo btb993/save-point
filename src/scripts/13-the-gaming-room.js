@@ -489,7 +489,7 @@
     s += `<g><rect x="${dx + 26}" y="${deskTop - 46}" width="4" height="44" fill="#2A2830"/><rect x="${dx + 16}" y="${deskTop - 3}" width="24" height="3" rx="1.5" fill="#2A2830"/><path d="M${dx + 14} ${deskTop - 22} q0 -34 14 -34 q14 0 14 34" fill="none" stroke="#1E1E24" stroke-width="5"/><rect x="${dx + 9}" y="${deskTop - 30}" width="10" height="16" rx="4" fill="${S.chairCol}"/><rect x="${dx + 37}" y="${deskTop - 30}" width="10" height="16" rx="4" fill="${S.chairCol}"/></g>`;
     if (S.speakers && S.mons !== "two") [S.mons === "wide" ? 478 : 510, S.mons === "wide" ? 780 : 746].forEach(sx => s += `<rect x="${sx}" y="${deskTop - 44}" width="22" height="44" rx="3" fill="#1A1A20"/><circle cx="${sx + 11}" cy="${deskTop - 30}" r="5" fill="#2E2E36"/><circle cx="${sx + 11}" cy="${deskTop - 13}" r="7" fill="#2E2E36"/>`);
     if (S.plant && S.mons !== "two" && S.buddy !== "desk") s += `<rect x="${dX2 - 52}" y="${deskTop - 20}" width="20" height="20" rx="2" fill="#C66B3D"/><path d="M${dX2 - 42} ${deskTop - 20} q-12 -20 -3 -27 M${dX2 - 42} ${deskTop - 20} q3 -24 12 -26 M${dX2 - 42} ${deskTop - 20} q-2 -16 -15 -14" stroke="#4FAF7A" stroke-width="4" fill="none"/>`;
-    if (S.lamp && S.mons !== "two" && S.buddy !== "desk") s += `<path d="M${dX2 - 84} ${deskTop} l8 -48 24 -8" fill="none" stroke="#3A3A42" stroke-width="4"/><rect x="${dX2 - 92}" y="${deskTop - 3}" width="18" height="3" rx="1.5" fill="#3A3A42"/><path d="M${dX2 - 54} ${deskTop - 61} l20 -5 3 17z" fill="#F2BE45"/><path d="M${dX2 - 42} ${deskTop - 46} l46 46 h-56z" fill="#FFD27A" opacity=".12"/>`;
+    if (S.lamp && S.mons !== "two" && S.buddy !== "desk") s += `<path d="M${dX2 - 84} ${deskTop} l8 -48 24 -8" fill="none" stroke="#3A3A42" stroke-width="4"/><rect x="${dX2 - 92}" y="${deskTop - 3}" width="18" height="3" rx="1.5" fill="#3A3A42"/><path d="M${dX2 - 54} ${deskTop - 61} l20 -5 3 17z" fill="#F2BE45"/><path d="M${dX2 - 42} ${deskTop - 46} l46 46 h-56z" fill="#FFD27A" opacity=".16"/><radialGradient id="rmLamp"><stop offset="0" stop-color="#FFD9A0" stop-opacity=".5"/><stop offset=".45" stop-color="#FFB366" stop-opacity=".16"/><stop offset="1" stop-color="#FFB366" stop-opacity="0"/></radialGradient><ellipse cx="${dX2 - 42}" cy="${deskTop - 34}" rx="150" ry="118" fill="url(#rmLamp)" pointer-events="none" style="mix-blend-mode:screen"/><ellipse cx="${dX2 - 30}" cy="${deskTop + 1}" rx="58" ry="5" fill="#FFD9A0" opacity=".35" pointer-events="none"/>`;
     if (hand[0]) s += roomConsole(hand[0][0], 492, deskTop);
     s += `</g>`;
     // the chair, pulled out a little to the left
@@ -535,10 +535,11 @@
   }
   function roomPoster(S, x, y, w, h, sign){
     if (S.poster === "none") return "";
+    if (S.poster === "sign" && !String(sign).trim() && games.some(g => coverChain(g)[0])) S = { ...S, poster: "game" };
     const frame = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${S.poster === "sign" ? "#FF5C8A" : "#1B1446"}"/>`, ix = x + 6, iy = y + 6, iw = w - 12, ih = h - 12;
     let in_ = "";
     if (S.poster === "game") {
-      const fav = games.filter(g => coverChain(g)[0]).sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.hours || 0) - (a.hours || 0))[0];
+      const fav = top10().find(g => coverChain(g)[0]) || games.filter(g => coverChain(g)[0]).sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.hours || 0) - (a.hours || 0))[0];
       in_ = fav ? `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="#111"/>${rmImg(coverChain(fav), `x="${ix}" y="${iy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"`)}` : `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="#222"/>`;
       return `<g class="rm-poster" data-room="walls" role="button" tabindex="0" aria-label="Poster${fav ? ": " + esc(fav.title) : ""}"><rect x="${x - 2}" y="${y - 2}" width="${w + 4}" height="${h + 4}" rx="3" fill="#E9E2D0"/>${in_}<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="url(#rmGlass)"/></g>`;
     }

@@ -31,6 +31,13 @@
   const shelfChips = d => { const mine = nook.shelves.filter(s => s.kind === "custom"); if (!mine.length || !d.id || !games.some(g => g.id === d.id)) return "";
     return `<div class="field"><span class="px">On your shelves</span><div class="seg shelfchips">${mine.map(s => `<button type="button" data-shelfadd="${esc(s.id)}" data-gid="${esc(d.id)}" aria-pressed="${s.ids.includes(d.id)}" style="--sc:${shelfColor(s, nook.shelves.indexOf(s))}">${esc(s.name)}${s.rule && ruleMatch(s.rule, d) ? " (auto)" : ""}</button>`).join("")}</div></div>`; };
 
+  // one quiet line under the title: where you play it, how long you've played, when last, how long it takes
+  function glance(d, isNew){
+    const last = (d.sessions || []).map(x => x.d).filter(Boolean).sort().pop(), h = Number(d.hours) || 0;
+    const f = isNew ? [] : [d.platform ? esc(d.platform) : "", h > 0 ? `${esc(fmtH(h))} played` : "", last ? `last ${esc(fmtDate(last.slice(0, 10)))}` : ""];
+    if (d.length) f.push(`~${esc(d.length)} h story`);
+    return f.some(Boolean) ? `<div class="glance">${f.filter(Boolean).map(x => `<span>${x}</span>`).join("")}</div>` : "";
+  }
   let moreOpen = false, soulMoreOpen = false, edTab = "basics";
   function openEditor(g, isNew, hint){
     edTab = /launch/i.test(hint || "") ? "play" : "basics";
@@ -43,18 +50,17 @@
       const steam = d.steamAppId && !d.cover;
       return `<div class="modal game" role="dialog" aria-modal="true" aria-label="${isNew ? "Add game" : "Edit game"}">
         <div class="mban${steam ? "" : " blur"}" style="--c:${caseColor(d)}">${steam ? chainImg([steamImg(d.steamAppId, "library_hero.jpg"), ...coverChain(d)], "", "spHeroErr") : imgTag(d, "")}<button class="mx" type="button" data-mclose aria-label="Close">✕</button></div>
-        <div class="mhead"><div>${boxHTML(d)}
-          <div class="coverctl"><label class="drop" id="drop" tabindex="0">${d.cover ? "Replace image" : "Upload art"}<input type="file" id="f-cover" accept="image/*" hidden></label>
-            <button class="btn small artbtn" type="button" id="art-btn">Find art</button>
-            <div class="links">${d.cover ? `<button class="linkbtn" type="button" id="cover-rm" style="font-weight:400">Remove my image</button>` : ""}</div></div></div>
+        <div class="mhead"><div class="coverwrap">${boxHTML(d)}
+          <details class="coverctl"><summary>Change art</summary><div class="covermenu">
+            <button type="button" id="art-btn">Find art online</button>
+            <label id="drop" tabindex="0">${d.cover ? "Replace my image" : "Upload an image"}<input type="file" id="f-cover" accept="image/*" hidden></label>
+            ${d.cover ? `<button type="button" id="cover-rm">Remove my image</button>` : ""}</div></details></div>
           <div class="meta">
-            <div class="px">${isNew ? "Add to your library" : "In your library"}</div>
-            <div class="t" style="font-size:22px">${esc(d.title || "New game")}</div>
-            <div class="a">${esc(d.developer || "")}${d.year ? ` · ${esc(d.year)}` : ""}</div>
+            <div class="t">${esc(d.title || "New game")}</div>
+            ${d.developer || d.year ? `<div class="a">${[d.developer, d.year].filter(Boolean).map(esc).join(", ")}</div>` : ""}
+            ${glance(d, isNew)}
             ${mcBadge(d)}
-            ${d.length ? `<div class="facts"><span>~${esc(d.length)} h to beat the main story</span></div>` : ""}
             ${d.summary ? `<div class="summary">${esc(d.summary)}</div>` : ""}
-            <div class="facts"><a href="https://store.steampowered.com/${d.steamAppId ? "app/" + encodeURIComponent(d.steamAppId) : "search/?term=" + sq}" target="_blank" rel="noopener">Steam ↗</a><a href="https://howlongtobeat.com/?q=${sq}" target="_blank" rel="noopener">HowLongToBeat ↗</a><a href="https://www.metacritic.com/search/${sq}/" target="_blank" rel="noopener">Metacritic ↗</a></div>
           </div></div>
         ${hint ? `<div class="edhint">${esc(hint)}</div>` : ""}
         <div class="edquick">
@@ -97,6 +103,9 @@
           <label class="field"><span class="px">Steam app ID</span><input id="f-steam" inputmode="numeric" value="${esc(d.steamAppId || "")}" placeholder="for the cover"></label>
           <label class="field full"><span class="px">Notes</span><textarea id="f-notes" placeholder="Build, where you left off, thoughts…">${esc(d.notes || "")}</textarea></label>
           </div>
+          <div class="edlinks"><span>Look it up on</span><a href="https://store.steampowered.com/${d.steamAppId ? "app/" + encodeURIComponent(d.steamAppId) : "search/?term=" + sq}" target="_blank" rel="noopener">Steam</a><a href="https://howlongtobeat.com/?q=${sq}" target="_blank" rel="noopener">HowLongToBeat</a><a href="https://www.metacritic.com/search/${sq}/" target="_blank" rel="noopener">Metacritic</a></div>
+          ${isNew ? "" : `<button class="linkbtn edremove" type="button" id="m-del">Remove from library</button>`}
+          <div id="confirm-slot"></div>
         </div>
         ${!UNPLAYED.has(d.status) ? `<div class="edpane" data-pane="soul">
         <div class="feelbox"><span class="px">Gamer DNA: the archetypes this game feeds</span>
@@ -105,23 +114,22 @@
         <div class="feelbox"><span class="px">How did it make you feel? Pick as many as you like</span>
           ${FEELS.map(([gk, gn, c, , gl, list]) => `<div class="feelgrp"><small style="color:${c}">${gn}</small><div class="feelpills">${list.map(n => { const id = fid(n), on = (d.feel?.f || []).includes(id); return `<button type="button" class="feel${on ? " on" : ""}" data-feel="${id}" aria-pressed="${on}" style="--fc:${c}"><i>${gl}</i>${n}${d.feel?.dom === id ? " ★" : ""}</button>`; }).join("")}</div></div>`).join("")}
           <label class="field"><span class="px">Other feelings (comma separated)</span><input id="f-cfeel" value="${esc((d.feel?.custom || []).join(", "))}"></label>
-          ${(d.feel?.f || []).length ? `<label class="field"><span class="px">Dominant feeling</span><select id="f-dom"><option value="">None</option>${d.feel.f.map(id => `<option value="${id}" ${d.feel.dom === id ? "selected" : ""}>${FEEL.get(id).n}</option>`).join("")}</select></label>` : ""}
+          ${(d.feel?.f || []).length ? `<label class="field"><span class="px">Dominant feeling</span><select id="f-dom"><option value="">None</option>${d.feel.f.filter(id => FEEL.has(id)).map(id => `<option value="${id}" ${d.feel.dom === id ? "selected" : ""}>${FEEL.get(id).n}</option>`).join("")}</select></label>` : ""}
           <div class="field"><span class="px">Emotional intensity</span><div class="seg">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-int="${n}" aria-pressed="${d.feel?.i === n}">${n}</button>`).join("")}</div></div>
           <span class="px">Worlds you visited (World Passport)</span><div class="feelpills">${WORLDS.map(([k, n, gl, c]) => { const on = worldsOf(d).includes(k); return `<button type="button" class="feel${on ? " on" : ""}" data-world="${k}" aria-pressed="${on}" style="--fc:${c}"><i>${gl}</i>${n}</button>`; }).join("")}</div>
           <label class="check"><input type="checkbox" id="f-plat" ${d.platinum ? "checked" : ""}> 100% achievements or platinum</label>
           <label class="field" style="max-width:260px"><span class="px">Times restarted from the beginning</span><input id="f-restart" type="number" min="0" max="99" inputmode="numeric" value="${esc(d.restarts || "")}"></label>
         </div></div>` : ""}
-        <div id="confirm-slot"></div>
-        <div class="mfoot">${isNew ? "" : `<button class="btn danger small" type="button" id="m-del">Remove</button>`}${!isNew && sync.user && (fr.rels || []).some(r => r.status === "accepted") ? `<button class="btn small" type="button" id="m-rec" title="Send this game to a friend">🎮 Recommend</button>` : ""}
+        <div class="mfoot">${!isNew && sync.user && (fr.rels || []).some(r => r.status === "accepted") ? `<button class="btn small" type="button" id="m-rec" title="Send this game to a friend">Recommend</button>` : ""}
           <div class="r"><button class="btn" type="button" data-mclose>Cancel</button><button class="btn primary" type="button" id="m-save">${isNew ? "Add game" : "Save"}</button></div></div>
       </div>`;
     };
     const wire = () => {
-      const drop = $("#drop");
+      const drop = $(".modal.game .coverwrap");
       drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
       drop.addEventListener("dragleave", () => drop.classList.remove("over"));
       drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); const f = imageFrom(e.dataTransfer?.files); if (f) setCover(f); });
-      drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#f-cover").click(); } });
+      $("#drop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#f-cover").click(); } });
       $("#f-cover").addEventListener("change", e => { const f = e.target.files?.[0]; if (f) setCover(f); });
       $("#more")?.addEventListener("toggle", e => { moreOpen = e.target.open; });
       $("#soulmore")?.addEventListener("toggle", e => { soulMoreOpen = e.target.open; });
